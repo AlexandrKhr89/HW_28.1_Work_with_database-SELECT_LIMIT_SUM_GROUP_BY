@@ -1,5 +1,5 @@
 
-1. Створення бази даних з назвою `sales_database`.
+### 1. Створення бази даних з назвою `sales_database`.
 
 ```postgresql
 postgres=# create user userhw28 with password 'pass';
@@ -10,7 +10,7 @@ CREATE DATABASE
 psql -h localhost -d sales_database -U userhw28
 ```
  
-2. Створення таблиці з назвою `sales` у базі даних `sales_database`, яка буде містити наступні поля:
+### 2. Створення таблиці з назвою `sales` у базі даних `sales_database`, яка буде містити наступні поля та обмеження:
 
     - id (цілочисельний тип, автоінкрементний, первинний ключ),
     - product (рядковий тип, назва продукту),
@@ -18,11 +18,18 @@ psql -h localhost -d sales_database -U userhw28
     - quantity (цілочисельний тип, кількість продуктів).
 
 ```postgresql
-sales_database=> create table sales(
-sales_database(> id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
-sales_database(> , product VARCHAR(254)
-sales_database(> , price money
-sales_database(> , quantity INT);
+create table sales(
+id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+, product VARCHAR(254)
+, price numeric(10,2)
+, CONSTRAINT price_must_be_positive 
+CHECK (price > 0)
+, quantity INT
+, CONSTRAINT quantity_must_be_positive 
+CHECK (quantity > 0));
+```
+#### Result
+```postgresql
 CREATE TABLE
 sales_database=> \dt
           List of tables
@@ -31,72 +38,94 @@ sales_database=> \dt
  public | sales | table | userhw28
 (1 row)
 ```
-3. Вставка даних:
 
-    product: "Laptop", price: 1000, quantity: 5
-    product: "Phone", price: 700, quantity: 3
-    product: "Tablet", price 500, quantity: 2
-    product: "Printer", price: 300, quantity: 4
+### 3. Вставка даних:
 
 ```postgresql
-sales_database=> insert into sales (product, price, quantity) values
-sales_database-> ('Laptop', 1000, 5)
-sales_database-> , ('Phone', 700, 3)
-sales_database-> , ('Tablet', 500, 2)
-sales_database-> , ('Printer', 300, 4);
-INSERT 0 4
-sales_database=> select * from sales;
- id | product |   price    | quantity
-----+---------+------------+----------
-  1 | Laptop  | 1а000,00 ? |        5
-  2 | Phone   |   700,00 ? |        3
-  3 | Tablet  |   500,00 ? |        2
-  4 | Printer |   300,00 ? |        4
-(4 rows)
-
+insert into sales (product, price, quantity) values
+  ('Laptop', 1000, 5)
+, ('Phone', 700, 3)
+, ('Tablet', 500, 2)
+, ('Printer', 300, 4)
+, ('Laptop', 1000, 5)
+, ('Phone', 700, 3)
+, ('Tablet', 500, 2)
+, ('Printer', 300, 4)
+, ('Laptop', 2000, 5)
+, ('Phone', 800, 6)
+, ('Printer', 500, 4);
 ```
-1. Вибірка всих записів з таблиці sales
 ```postgresql
-sales_database=> select * from sales;
- id | product |   price    | quantity
-----+---------+------------+----------
-  1 | Laptop  | 1а000,00 ? |        5
-  2 | Phone   |   700,00 ? |        3
-  3 | Tablet  |   500,00 ? |        2
-  4 | Printer |   300,00 ? |        4
-(4 rows)
+INSERT 0 11
 ```
-1. Вибірка з обмеженням (LIMIT) перших двох записів з таблиці sales 
+### 4. Вибірка всих записів з таблиці sales
 
 ```postgresql
-sales_database=> select * from sales limit 2;
- id | product |   price    | quantity
-----+---------+------------+----------
-  1 | Laptop  | 1а000,00 ? |        5
-  2 | Phone   |   700,00 ? |        3
+select * from sales;
+```
+#### Result
+```postgresql
+ id | product |  price  | quantity
+----+---------+---------+----------
+  1 | Laptop  | 1000.00 |        5
+  2 | Phone   |  700.00 |        3
+  3 | Tablet  |  500.00 |        2
+  4 | Printer |  300.00 |        4
+  5 | Laptop  | 1000.00 |        5
+  6 | Phone   |  700.00 |        3
+  7 | Tablet  |  500.00 |        2
+  8 | Printer |  300.00 |        4
+  9 | Laptop  | 2000.00 |        5
+ 10 | Phone   |  800.00 |        6
+ 11 | Printer |  500.00 |        4
+(11 rows)
+```
+### 5. Вибірка з обмеженням (LIMIT) перших двох записів з таблиці sales 
+
+```postgresql
+select * from sales limit 2;
+```
+#### Result
+```postgresql
+ id | product |  price  | quantity
+----+---------+---------+----------
+  1 | Laptop  | 1000.00 |        5
+  2 | Phone   |  700.00 |        3
 (2 rows)
 ```
-1. Обчислення суми (SUM) загальної вартісті всіх продуктів у таблиці sales
+### 6. Обчислення суми (SUM) загальної вартісті всіх продуктів у таблиці sales
 
 ```postgresql
-sales_database=> select sum(price * quantity) from sales;
-    sum
-------------
- 9а300,00 ?
+select sum(price * quantity) from sales;
+```
+#### Result
+```postgresql
+   sum
+----------
+ 35400.00
 (1 row)
 ```
-1. Групування даних (GROUP BY) у таблиці sales за назвою продукту (product), обчислення загальної кількісті продуктів кожного типу та середню ціну за одиницю продукту.
+### 7. Групування даних (GROUP BY) у таблиці sales за назвою продукту (product), обчислення загальної кількісті продуктів кожного типу та середньої ціни за одиницю продукту.
+
 ```postgresql
-sales_database=> select product
-sales_database-> , sum(quantity) as product_quantity
-sales_database-> , round(AVG(price::numeric), 2) as avg_price
-sales_database-> from sales group by product;
+select product
+, sum(quantity) as product_quantity
+, round(sum(price::numeric * quantity) / sum (quantity), 2) as avg_price
+from sales 
+group by product
+order by product;
+```
+#### Result
+```postgresql
  product | product_quantity | avg_price
 ---------+------------------+-----------
- Printer |                4 |    300.00
- Tablet  |                2 |    500.00
- Phone   |                3 |    700.00
- Laptop  |                5 |   1000.00
+ Laptop  |               15 |   1333.33
+ Phone   |               12 |    750.00
+ Printer |               12 |    366.67
+ Tablet  |                4 |    500.00
 (4 rows)
 
 ```
+
+![[1.png]]
+![[2.png]]
